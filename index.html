@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis tareas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Idea: bandas de color planas apiladas, títulos negros muy gruesos, barra inferior con regla y contador. Un solo mundo visual, sin modo oscuro. */
+:root{
+  color-scheme:light;
+  --bg:#E6E6E6;
+  --bar:#F1F1F1;
+  --ink:#111111;
+  --ink-2:#5E5E5E;
+  --c0:#FFD25A; --c1:#C4B6B2; --c2:#FFBAF0; --c3:#82A0DE; --c4:#4D6340;
+  --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);min-height:100%}
+button{font-family:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:720px;margin:0 auto;padding-bottom:calc(200px + env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:calc(14px + env(safe-area-inset-top)) 20px 6px;font-size:13px;font-weight:700}
+.top time{font-weight:500;color:var(--ink-2)}
+#estado{margin:8px 20px 0;padding:10px 16px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;border-radius:999px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;padding:18px 20px 8px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.sec span{color:var(--ink-2);font-weight:600}
+</style>
+<div class="wrap">
+  <header class="top"><strong>Tareas</strong><time id="fecha"></time></header>
+  <h1 class="sr">Mis tareas</h1>
+  <p id="estado" role="status" hidden></p>
+  <main id="lista"></main>
+</div>
+
+<style>
+.band{background:var(--band);color:var(--fg);--fg:#111;--fg2:rgba(17,17,17,.72);--chip:rgba(0,0,0,.13)}
+.band[data-c="4"]{--fg:#F6F3E9;--fg2:rgba(246,243,233,.84);--chip:rgba(255,255,255,.22)}
+.band.done[data-c]{background:color-mix(in srgb,var(--band) 42%,var(--bg));--fg:#111;--fg2:rgba(17,17,17,.72);--chip:rgba(0,0,0,.1)}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) 52px;column-gap:14px;align-items:center;padding:14px 20px;min-height:98px}
+.num{grid-row:1;width:34px;height:34px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:15px;font-weight:700}
+.ttl{grid-row:1;min-width:0}
+.t{margin:0}
+.t-btn{all:unset;display:block;cursor:pointer;font:800 clamp(30px,9.6vw,52px)/.98 var(--font);letter-spacing:-.045em;overflow-wrap:anywhere;color:inherit}
+.t-btn:focus-visible{outline:3px solid currentColor;outline-offset:4px;border-radius:6px}
+.done .t-btn{text-decoration:line-through;text-decoration-thickness:.07em}
+.meta-m{margin:6px 0 0;font-size:12.5px;font-weight:600;color:var(--fg2)}
+.meta-m b{font-weight:800;color:var(--fg)}
+.meta{display:none}
+.check{grid-row:1;width:52px;height:52px;border-radius:50%;border:2.5px solid var(--fg);background:transparent;color:var(--fg);display:grid;place-items:center;padding:0;cursor:pointer;transition:background .15s,color .15s}
+.check svg{opacity:.3;transition:opacity .15s}
+.check:hover svg,.check:focus-visible svg{opacity:1}
+.check:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
+.done .check{background:var(--ink);border-color:var(--ink);color:#fff}
+.done .check svg{opacity:1}
+.more{grid-row:2;grid-column:2 / -1;display:flex;align-items:center;flex-wrap:wrap;gap:10px 12px;padding-top:12px;font-size:14px;font-weight:600}
+.flecha{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.nota{margin:0;flex:1 1 160px;min-width:0;overflow-wrap:anywhere;color:var(--fg)}
+.nota.vacia{color:var(--fg2)}
+.del{all:unset;cursor:pointer;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:8px 2px}
+.del:focus-visible{outline:3px solid currentColor;outline-offset:2px;border-radius:4px}
+.vacio .row{min-height:110px}
+.vacio .t-btn{cursor:default}
+@media (min-width:600px){
+  .row{grid-template-columns:40px minmax(0,1fr) 150px 56px;column-gap:22px;padding:16px 24px;min-height:106px}
+  .meta{display:block;grid-row:1;border-left:1px solid var(--chip);padding-left:16px;font-size:12px;font-weight:700;line-height:1.35}
+  .meta small{display:block;font-size:12px;font-weight:500;color:var(--fg2);margin-top:6px}
+  .meta-m{display:none}
+  .more{grid-column:2 / -1}
+}
+</style>
+<!-- las bandas las dibuja el script dentro de #lista -->
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--bar);padding-bottom:env(safe-area-inset-bottom)}
+.bar-in{max-width:720px;margin:0 auto;padding:12px 20px 14px}
+.regla{position:relative;height:34px;background:
+  repeating-linear-gradient(90deg,#b4b4b4 0 1px,transparent 1px 7px) top/100% 9px no-repeat,
+  repeating-linear-gradient(90deg,#8d8d8d 0 1px,transparent 1px 35px) top/100% 16px no-repeat}
+.blq{position:absolute;top:8px;height:22px;background:#c9c9c9}
+.blq.ok{background:#e1e1e1}
+.tk{position:absolute;top:0;width:2px;height:20px;background:var(--ink)}
+.leyenda{margin:6px 0 0;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:var(--ink-2)}
+.leyenda i{width:2px;height:12px;background:var(--ink)}
+.ctrl{display:flex;align-items:center;gap:8px;margin-top:6px}
+.count{display:flex;align-items:flex-start;gap:4px;margin-right:auto}
+.count .n{font-size:76px;font-weight:200;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.count .of{margin-top:12px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.nav{all:unset;cursor:pointer;width:46px;height:46px;display:grid;place-items:center;color:var(--ink);opacity:.35;transition:opacity .15s}
+.nav:hover,.nav:focus-visible{opacity:1}
+.nav:focus-visible{outline:3px solid var(--ink);outline-offset:2px;border-radius:8px}
+.nav.atras svg{transform:scaleX(-1)}
+.mas{all:unset;cursor:pointer;width:66px;height:66px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;margin-left:6px}
+.mas:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.mas[aria-disabled="true"]{opacity:.4;cursor:default}
+#aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));z-index:50;max-width:calc(100% - 32px);padding:10px 18px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;border-radius:999px;text-align:center}
+</style>
+<div class="bar">
+  <div class="bar-in">
+    <div class="regla" id="regla" aria-hidden="true"></div>
+    <p class="leyenda" id="leyenda" hidden><i aria-hidden="true"></i>Pendiente desde hace más de 7 días</p>
+    <div class="ctrl">
+      <div class="count" id="cuenta" role="img" aria-label="0 pendientes"><span class="n" id="n-pend" aria-hidden="true">00</span><span class="of" id="n-total" aria-hidden="true">/0</span></div>
+      <button type="button" class="nav atras" id="ir-pend" aria-label="Ir a pendientes" title="Ir a pendientes"><svg viewBox="0 0 48 40" width="40" height="34" fill="currentColor" aria-hidden="true"><path d="M3 5l19 15L3 35zM24 5l19 15-19 15z"/><rect x="44" y="5" width="3" height="30"/></svg></button>
+      <button type="button" class="nav" id="ir-hechas" aria-label="Ir a ejecutadas" title="Ir a ejecutadas"><svg viewBox="0 0 48 40" width="40" height="34" fill="currentColor" aria-hidden="true"><path d="M3 5l19 15L3 35zM24 5l19 15-19 15z"/><rect x="44" y="5" width="3" height="30"/></svg></button>
+      <button type="button" class="mas" id="mas" aria-label="Añadir tarea" aria-disabled="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button>
+    </div>
+  </div>
+</div>
+<p id="aviso" role="status" hidden></p>
+
+<style>
+#velo{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35)}
+#hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--hoja,var(--c0));color:#111;padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+#hoja .in{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+#hoja label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#f-titulo{all:unset;display:block;width:100%;font:800 34px/1.05 var(--font);letter-spacing:-.045em;border-bottom:2.5px solid rgba(17,17,17,.7);padding:4px 0 8px;color:#111;overflow-wrap:anywhere}
+#f-titulo::placeholder{color:rgba(17,17,17,.55)}
+#f-nota{all:unset;display:block;width:100%;font:500 16px/1.4 var(--font);border-bottom:1.5px solid rgba(17,17,17,.45);padding:4px 0 8px;color:#111}
+#f-nota::placeholder{color:rgba(17,17,17,.6)}
+#f-titulo:focus-visible,#f-nota:focus-visible{border-bottom-color:#111;border-bottom-width:3px}
+#hoja .acc{display:flex;align-items:center;gap:16px;margin-top:6px}
+.ok-btn{all:unset;cursor:pointer;background:#111;color:#fff;font:700 16px/1 var(--font);padding:16px 28px;border-radius:999px}
+.ok-btn:focus-visible{outline:3px solid #111;outline-offset:3px}
+.no-btn{all:unset;cursor:pointer;font:700 15px/1 var(--font);text-decoration:underline;text-underline-offset:3px;padding:10px 2px}
+.no-btn:focus-visible{outline:3px solid #111;outline-offset:2px;border-radius:4px}
+</style>
+<div id="velo" hidden></div>
+<form id="hoja" hidden autocomplete="off" aria-label="Nueva tarea">
+  <div class="in">
+    <label for="f-titulo">Nueva tarea</label>
+    <input id="f-titulo" type="text" maxlength="120" placeholder="Ej.: pedir cita en el banco" autocomplete="off">
+    <label for="f-nota" class="sr">Nota</label>
+    <input id="f-nota" type="text" maxlength="300" placeholder="Nota (opcional)" autocomplete="off">
+    <div class="acc"><button type="submit" class="ok-btn">Añadir</button><button type="button" class="no-btn" id="cerrar">Cancelar</button></div>
+  </div>
+</form>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  var DIAS_ATRASO = 7, MAX_HECHAS = 30;
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var tareas = [], servidor = [], modo = 'conectando';
+  var abiertas = new Set(), armada = null, armadaT = null, avisoT = null;
+
+  function h(tag, props){
+    var e = document.createElement(tag), k, kids = Array.prototype.slice.call(arguments, 2);
+    for (k in (props || {})) {
+      var v = props[k];
+      if (k === 'class') e.className = v;
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else if (v === true) e.setAttribute(k, '');
+      else if (v !== false && v != null) e.setAttribute(k, v);
+    }
+    kids.flat().forEach(function(c){ if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(c)); });
+    return e;
+  }
+  function ico(svg){ var t = document.createElement('template'); t.innerHTML = svg.trim(); return t.content.firstChild; }
+  var CHECK = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var FLECHA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+  /* fechas */
+  var fDia = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit' });
+  var fDiaA = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  function fecha(ms){ var d = new Date(ms); return (d.getFullYear() === new Date().getFullYear() ? fDia : fDiaA).format(d); }
+  function ini(ms){ var d = new Date(ms); d.setHours(0,0,0,0); return d.getTime(); }
+  function dias(ms){ return Math.max(0, Math.round((ini(Date.now()) - ini(ms)) / 864e5)); }
+  function hace(ms){ var n = dias(ms); return n === 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
+
+  /* avisos */
+  function aviso(msg){
+    var el = $('#aviso'); el.textContent = msg; el.hidden = false;
+    clearTimeout(avisoT); avisoT = setTimeout(function(){ el.hidden = true; }, 4500);
+  }
+  function estado(msg){ var el = $('#estado'); if (msg) { el.textContent = msg; el.hidden = false; } else el.hidden = true; }
+
+  /* dibujo */
+  function banda(t, i, hecha){
+    var c = i % 5, abierta = abiertas.has(t.id), late = !hecha && dias(t.creada) >= DIAS_ATRASO;
+    var ref = hecha ? 'Hecha ' + fecha(t.hechaEn || t.creada) : 'Creada ' + fecha(t.creada);
+    var rel = hecha ? 'Creada ' + fecha(t.creada) : hace(t.creada);
+    var art = h('article', { class: 'band' + (hecha ? ' done' : ''), 'data-c': c, style: '--band:var(--c' + c + ')' });
+    var row = h('div', { class: 'row' },
+      h('span', { class: 'num', 'aria-hidden': 'true' }, String(i + 1)),
+      h('div', { class: 'ttl' },
+        h('h2', { class: 't' }, h('button', { type: 'button', class: 't-btn', 'aria-expanded': abierta ? 'true' : 'false', onclick: function(){ abierta ? abiertas.delete(t.id) : abiertas.add(t.id); render(); } }, t.titulo)),
+        h('p', { class: 'meta-m' }, ref + ' · ', late ? h('b', null, rel) : rel)),
+      h('div', { class: 'meta' }, ref, h('small', null, late ? h('b', null, rel + ' · atrasada') : rel)),
+      h('button', { type: 'button', class: 'check', 'aria-label': (hecha ? 'Devolver a pendientes: ' : 'Marcar como hecha: ') + t.titulo, onclick: function(){ alternar(t); } }, ico(CHECK)));
+    if (abierta) {
+      var arm = armada === t.id;
+      row.append(h('div', { class: 'more' },
+        h('span', { class: 'flecha', 'aria-hidden': 'true' }, ico(FLECHA)),
+        h('p', { class: 'nota' + (t.nota ? '' : ' vacia') }, t.nota || 'Sin nota'),
+        h('button', { type: 'button', class: 'del', onclick: function(){ eliminar(t); } }, arm ? '¿Eliminar? Pulsa otra vez' : 'Eliminar')));
+    }
+    art.append(row);
+    return art;
+  }
+
+  function seccion(id, titulo, n){
+    return h('div', { class: 'sec', id: id }, h('div', null, titulo), h('span', null, String(n)));
+  }
+
+  function vacio(){
+    return h('article', { class: 'band vacio', 'data-c': '0', style: '--band:var(--c0)' },
+      h('div', { class: 'row' },
+        h('span', { class: 'num', 'aria-hidden': 'true' }, '0'),
+        h('div', { class: 'ttl' }, h('p', { class: 't' }, h('span', { class: 't-btn' }, 'Todo al día')), h('p', { class: 'meta-m' }, 'Añade una tarea con el botón +')),
+        h('div', { class: 'meta' }, 'Sin pendientes', h('small', null, 'Añade una con +')),
+        h('span')));
+  }
+
+  function render(){
+    var pend = tareas.filter(function(t){ return !t.hecha; }).sort(function(a, b){ return a.creada - b.creada; });
+    var hechas = tareas.filter(function(t){ return t.hecha; }).sort(function(a, b){ return (b.hechaEn || 0) - (a.hechaEn || 0); });
+    var lista = $('#lista');
+    lista.replaceChildren();
+    if (modo === 'conectando') {
+      lista.append(h('article', { class: 'band vacio', 'data-c': '1', style: '--band:var(--c1)' }, h('div', { class: 'row' }, h('span', { class: 'num', 'aria-hidden': 'true' }, '…'), h('div', { class: 'ttl' }, h('p', { class: 't' }, h('span', { class: 't-btn' }, 'Cargando')), h('p', { class: 'meta-m' }, 'Conectando con tus tareas')), h('span'))));
+    } else {
+      lista.append(seccion('sec-pend', 'Pendientes', pend.length));
+      if (pend.length) pend.forEach(function(t, i){ lista.append(banda(t, i, false)); }); else lista.append(vacio());
+      lista.append(seccion('sec-hechas', 'Ejecutadas', hechas.length));
+      hechas.slice(0, MAX_HECHAS).forEach(function(t, i){ lista.append(banda(t, i, true)); });
+      if (hechas.length > MAX_HECHAS) lista.append(h('p', { class: 'sec', style: 'text-transform:none;letter-spacing:0;font-weight:500' }, 'Se muestran las últimas ' + MAX_HECHAS + ' de ' + hechas.length + '. El resto sigue guardado.'));
+    }
+    barra(pend, hechas);
+  }
+
+  function barra(pend, hechas){
+    var total = tareas.length;
+    $('#n-pend').textContent = String(pend.length).padStart(2, '0');
+    $('#n-total').textContent = '/' + total;
+    $('#cuenta').setAttribute('aria-label', pend.length + (pend.length === 1 ? ' pendiente' : ' pendientes') + ' de ' + total);
+    var r = $('#regla'); r.replaceChildren();
+    var todas = pend.map(function(t){ return { t: t, p: true }; }).concat(hechas.map(function(t){ return { t: t, p: false }; }));
+    var n = todas.length || 1, hayLate = false;
+    todas.forEach(function(x, i){
+      var left = (i / n) * 100, w = (100 / n) * 0.72;
+      r.append(h('span', { class: 'blq' + (x.p ? '' : ' ok'), style: 'left:' + left + '%;width:' + w + '%' }));
+      if (x.p && dias(x.t.creada) >= DIAS_ATRASO) { hayLate = true; r.append(h('span', { class: 'tk', style: 'left:' + left + '%' })); }
+    });
+    $('#leyenda').hidden = !hayLate;
+  }
+
+  /* conexión con Google */
+  var API = 'https://script.google.com/macros/s/AKfycbxQmvdqH63X4RH4CY0FjPlTMH0Zl0MxYW_kFvMN51uib04KSVTMUculV2LqyWwCPhPVhA/exec';
+  var K = '';
+  try {
+    var m = /[#&]k=([^&]+)/.exec(location.hash);
+    if (m) { K = decodeURIComponent(m[1]); try { localStorage.setItem('tareas_k', K); } catch (e1) {} }
+    else { try { K = localStorage.getItem('tareas_k') || ''; } catch (e2) {} }
+  } catch (e3) {}
+  var enVuelo = 0;
+
+  function llamar(op, datos){
+    var url = API, opts;
+    if (op === 'lista') { url += '?op=lista&k=' + encodeURIComponent(K); opts = { method: 'GET' }; }
+    else { opts = { method: 'POST', body: JSON.stringify(Object.assign({ k: K, op: op }, datos)) }; }
+    return fetch(url, opts).then(function(r){ return r.json(); }).then(function(j){
+      if (!j || !j.ok) { var er = new Error((j && j.error) || 'error'); throw er; }
+      return j;
+    });
+  }
+  function limpiar(x){
+    return { id: String(x.id), titulo: String(x.titulo || '').slice(0, 120), nota: String(x.nota || '').slice(0, 300), creada: Number(x.creada) || 0, hecha: x.hecha === true, hechaEn: x.hechaEn ? Number(x.hechaEn) : null };
+  }
+  function listo(){ mas.removeAttribute('aria-disabled'); }
+
+  function cargar(){
+    if (enVuelo > 0) return Promise.resolve();
+    return llamar('lista').then(function(j){
+      if (enVuelo > 0) return;
+      servidor = j.tareas.map(limpiar);
+      tareas = servidor.map(function(x){ return Object.assign({}, x); });
+      modo = 'listo'; estado(''); listo(); render();
+    }).catch(function(e){
+      if (e && e.message === 'clave') { modo = 'error'; estado('Enlace no válido: la clave de #k= no coincide. Usa el enlace completo que terminaste de montar.'); render(); return; }
+      if (modo === 'conectando') { modo = 'error'; render(); }
+      estado('No se pudo conectar con Google. Revisa la conexión; se reintenta sola.');
+    });
+  }
+
+  /* guardado */
+  function guardar(op, datos){
+    enVuelo++;
+    return llamar(op, datos).then(function(){ enVuelo--; return cargar(); }).catch(function(){
+      enVuelo--;
+      aviso('No se pudo guardar. Revisa la conexión e inténtalo de nuevo.');
+      tareas = servidor.map(function(x){ return Object.assign({}, x); });
+      render();
+    });
+  }
+  function alternar(t){
+    var hecha = !t.hecha, en = hecha ? Date.now() : null;
+    t.hecha = hecha; t.hechaEn = en; render();
+    return guardar('alternar', { id: t.id, hecha: hecha });
+  }
+  function eliminar(t){
+    if (armada !== t.id) {
+      armada = t.id; clearTimeout(armadaT);
+      armadaT = setTimeout(function(){ armada = null; render(); }, 3500);
+      render(); return;
+    }
+    armada = null; clearTimeout(armadaT); abiertas.delete(t.id);
+    tareas = tareas.filter(function(x){ return x.id !== t.id; }); render();
+    return guardar('eliminar', { id: t.id });
+  }
+  function anadir(titulo, nota){
+    var id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    tareas.push({ id: id, titulo: titulo, nota: nota, creada: Date.now(), hecha: false, hechaEn: null });
+    render();
+    return guardar('agregar', { id: id, titulo: titulo, nota: nota });
+  }
+
+  /* hoja para añadir */
+  var hoja = $('#hoja'), velo = $('#velo'), mas = $('#mas');
+  function abrir(){
+    if (modo !== 'listo') { aviso('Todavía sin conexión con tus tareas.'); return; }
+    var pendN = tareas.filter(function(t){ return !t.hecha; }).length;
+    hoja.style.setProperty('--hoja', 'var(--c' + (pendN % 5 === 4 ? 2 : pendN % 5) + ')');
+    hoja.hidden = false; velo.hidden = false; $('#f-titulo').focus();
+  }
+  function cerrar(){ hoja.hidden = true; velo.hidden = true; mas.focus(); }
+  mas.addEventListener('click', abrir);
+  velo.addEventListener('click', cerrar);
+  $('#cerrar').addEventListener('click', cerrar);
+  addEventListener('keydown', function(e){ if (e.key === 'Escape' && !hoja.hidden) cerrar(); });
+  hoja.addEventListener('submit', function(e){
+    e.preventDefault();
+    var t = $('#f-titulo').value.trim(), n = $('#f-nota').value.trim();
+    if (!t) { aviso('Escribe el nombre de la tarea.'); $('#f-titulo').focus(); return; }
+    anadir(t, n); hoja.reset(); cerrar();
+  });
+
+  /* navegación inferior */
+  function ir(id){ var el = $(id); if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }
+  $('#ir-pend').addEventListener('click', function(){ scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); });
+  $('#ir-hechas').addEventListener('click', function(){ ir('#sec-hechas'); });
+
+  /* arranque */
+  $('#fecha').textContent = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date()).replace(',', '');
+  render();
+  if (API.indexOf('PEGA_AQUI') === 0) { modo = 'error'; estado('Falta la dirección del script: sustituye PEGA_AQUI_LA_URL_EXEC en index.html.'); render(); return; }
+  if (!K) { modo = 'error'; estado('Enlace incompleto: falta #k= y la clave al final de la dirección.'); render(); return; }
+  cargar();
+  setInterval(function(){ if (!document.hidden) cargar(); }, 45000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) cargar(); });
+})();
+</script>
+
+</body>
+</html>
